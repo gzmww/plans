@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Haftalık Planlayıcı</title>
+<meta name="claude:search" content="Kişisel haftalık planlayıcı. Alışkanlık takibi, öncelik kutuları, haftanın günleri için yapılacaklar, ay takvimi ve keşif notları içerir. Yuvarlak tik düğmeleri tamamlanan işleri turuncu gösterir.">
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+:root {
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  --paper: #f7f3ea; --ink: #2b2b2b; --muted: #8a8478;
+  --line: #d9d2c3; --accent: #e0803c; --late: #a84a0c; --card: #fffdf7;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #1f1d1a; --ink: #ece7dc; --muted: #9a9385;
+    --line: #3d3a34; --accent: #f0a060; --late: #e07a30; --card: #2a2722;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #1f1d1a; --ink: #ece7dc; --muted: #9a9385;
+  --line: #3d3a34; --accent: #f0a060; --late: #e07a30; --card: #2a2722;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font-family: "Patrick Hand", "Segoe Print", cursive, sans-serif;
+  font-size: 16px; padding: 10px 10px 30px;
+}
+h2 { font-size: 18px; margin: 14px 0 6px; font-weight: normal; color: var(--accent); }
+.top { display: grid; grid-template-columns: 1fr 140px; gap: 8px; align-items: start; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
+.dotted {
+  background-color: var(--card);
+  background-image: radial-gradient(var(--line) 1.2px, transparent 1.4px);
+  background-size: 16px 16px;
+}
+/* takvim */
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-size: 12px; }
+.cal .dh { color: var(--muted); }
+.cal span { padding: 2px 0; }
+.cal .today { background: var(--accent); color: var(--card); border-radius: 3px; }
+.cal .blank { visibility: hidden; }
+.cal .m-r { border: 2px solid #A93A2E; }
+.cal .m-o { color: var(--accent); font-weight: bold; }
+.cal .m-y { background: rgba(191, 135, 9, 0.45); }
+.cal .m-s { background: rgba(185, 187, 222, 0.5); }
+.cal .sel { outline: 2px solid var(--ink); }
+.cal span:not(.dh):not(.blank) { cursor: pointer; }
+/* alışkanlıklar */
+.habits-wrap { overflow-x: auto; }
+table.habits { border-collapse: collapse; width: 100%; background: var(--card); }
+table.habits th, table.habits td { border: 1px solid var(--line); text-align: center; padding: 0; height: 22px; }
+table.habits th { font-weight: normal; color: var(--muted); font-size: 11px; }
+table.habits td.label { width: 64px; }
+.habit-name { width: 100%; height: 22px; border: none; background: transparent; color: var(--ink); font-family: inherit; font-size: 13px; padding: 0 4px; outline: none; }
+.habit-name.on { color: var(--accent); }
+.cell { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--accent); background: transparent; cursor: pointer; padding: 0; margin: 0 auto; display: block; }
+.cell.on { background: var(--accent); }
+/* yuvarlak tik */
+.tik { width: 18px; height: 18px; flex: none; border-radius: 50%; border: 1.5px solid var(--accent); background: transparent; cursor: pointer; padding: 0; }
+.tik.on { background: var(--accent); }
+.item { display: flex; align-items: center; gap: 5px; }
+.item input[type="text"] { flex: 1; min-width: 0; background: transparent; border: none; color: var(--ink); font-family: inherit; font-size: 14px; outline: none; }
+.item.on input[type="text"] { color: var(--accent); }
+.kesif { min-height: 220px; }
+.kesif-add { background: transparent; border: 1px dashed var(--line); border-radius: 3px; color: var(--muted); font-family: inherit; font-size: 12px; cursor: pointer; padding: 1px 6px; margin-top: 4px; }
+/* planlama */
+.prio { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.prio label { color: var(--muted); font-size: 13px; display: block; }
+textarea {
+  width: 100%; background: transparent; border: none; color: var(--ink);
+  font-family: inherit; font-size: 15px; line-height: 1.5; resize: vertical; outline: none; min-height: 36px;
+}
+/* haftanın günleri */
+.week { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.day { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 5px; display: flex; flex-direction: column; gap: 3px; }
+.day-head { color: var(--accent); font-size: 15px; display: flex; justify-content: space-between; }
+.day-head span:last-child { color: var(--muted); font-size: 12px; }
+.task { display: flex; align-items: center; gap: 4px; }
+.task input[type="text"] { flex: 1; min-width: 0; background: transparent; border: none; border-bottom: 1px dashed var(--line); color: var(--ink); font-family: inherit; font-size: 14px; outline: none; }
+.task.done input[type="text"] { text-decoration: line-through; color: var(--muted); }
+.task.late input[type="text"] { color: var(--late); font-weight: bold; }
+.task .tik { width: 14px; height: 14px; border-width: 1px; }
+.task button.mv { background: transparent; border: 1px solid var(--line); border-radius: 3px; color: var(--muted); font-size: 11px; padding: 0 3px; cursor: pointer; font-family: inherit; }
+.add { background: transparent; border: 1px dashed var(--line); border-radius: 3px; color: var(--muted); font-family: inherit; font-size: 12px; cursor: pointer; padding: 1px; }
+.status { color: var(--muted); font-size: 12px; margin-top: 8px; text-align: right; }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="habits-wrap"><table class="habits" id="habits"></table></div>
+  <div>
+    <div class="card"><div class="cal" id="cal"></div><div id="picker" style="display:flex;gap:4px;margin-top:4px;"></div><input id="markInput" style="width:100%;margin-top:4px;background:transparent;border:none;border-bottom:1px dashed var(--line);color:var(--ink);font-family:inherit;font-size:13px;outline:none;"></div>
+    <div class="card dotted kesif" id="kesif-wrap" style="margin-top:6px"></div>
+  </div>
+</div>
+
+<h2>Planlama</h2>
+<div class="card dotted">
+  <div class="prio">
+    <div><label>Öncelik</label><textarea id="p-oncelik"></textarea></div>
+    <div><label>Genel</label><textarea id="p-genel"></textarea></div>
+    <div><label>Bu hafta</label><textarea id="p-hafta"></textarea></div>
+    <div><label>Bu ay</label><textarea id="p-ay"></textarea></div>
+    <div><label>Bu yıl</label><textarea id="p-yil"></textarea></div>
+  </div>
+</div>
+
+<h2>Haftanın günleri</h2>
+<div class="week" id="week"></div>
+
+<div class="card" style="margin-top:8px">
+  <button id="expBtn" class="add">Yedek al</button>
+  <button id="impBtn" class="add">Yedeği geri yükle</button>
+  <textarea id="backup" placeholder="Yedek al'a basınca metin burada çıkar. Kopyalayıp sakla. Geri yüklemek için metni buraya yapıştır." style="min-height:80px;font-size:12px;margin-top:6px"></textarea>
+</div>
+<div class="status" id="status"></div>
+
+<script>
+const DAYS = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
+const SHORT = ["P", "S", "Ç", "P", "C", "C", "P"];
+const MONTHS = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+const HABITS = ["Water", "Exercise", "Detox", "Walk", "English", "Design", "Sleep", "Wake", "Social", "Video", "AI", "Self", "Clean"];
+
+const today = new Date();
+const todayMid = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+const dow = (today.getDay() + 6) % 7;
+const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - dow);
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+
+let state;
+try { state = JSON.parse(localStorage.getItem("planlayici4") || "null"); } catch (e) { state = null; }
+if (!state) {
+  state = {
+    habits: HABITS.slice(),
+    grid: HABITS.map(() => Array(7).fill(false)),
+    prio: { oncelik: "", genel: "", hafta: "", ay: "", yil: "" },
+    kesif: [],
+    days: DAYS.map(() => ({ plan: "", tasks: [] }))
+  };
+}
+
+function save() {
+  const s = document.getElementById("status");
+  try { localStorage.setItem("planlayici4", JSON.stringify(state)); s.textContent = "Kaydedildi"; }
+  catch (e) { s.textContent = "Bu tarayıcıda kayıt yapılamıyor."; }
+}
+
+/* Takvim */
+function renderCal() {
+  const cal = document.getElementById("cal");
+  cal.innerHTML = "";
+  ["P","S","Ç","P","C","C","P"].forEach(d => {
+    const h = document.createElement("span"); h.className = "dh"; h.textContent = d; cal.appendChild(h);
+  });
+  const first = new Date(today.getFullYear(), today.getMonth(), 1);
+  const lead = (first.getDay() + 6) % 7;
+  const count = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+  for (let i = 0; i < lead; i++) { const b = document.createElement("span"); b.className = "blank"; cal.appendChild(b); }
+  for (let day = 1; day <= count; day++) {
+    const s = document.createElement("span");
+    s.textContent = day;
+    const key = `${today.getFullYear()}-${today.getMonth() + 1}-${day}`;
+    if (day === today.getDate()) s.classList.add("today");
+    const m = state.marks[key];
+    if (m) { if (m.r) s.classList.add("m-r"); if (m.y) s.classList.add("m-y"); if (m.s) s.classList.add("m-s"); if (m.o) s.classList.add("m-o"); }
+    if (selected === key) s.classList.add("sel");
+    s.addEventListener("click", () => { selected = key; renderCal(); });
+    cal.appendChild(s);
+  }
+  const inp = document.getElementById("markInput");
+  inp.disabled = !selected;
+  const pick = document.getElementById("picker");
+  pick.innerHTML = "";
+  [["r", "Söz / yaklaşan etkinlik", "#A93A2E"], ["o", "İstek / plan", "#e0803c"], ["y", "Güneşli, dışarı çık", "#BF8709"], ["s", "Soğuk hava", "#B9BBDE"]].forEach(([t, label, c]) => {
+    const b = document.createElement("button");
+    b.title = label;
+    b.disabled = !selected;
+    b.style.cssText = `width:22px;height:22px;border-radius:50%;border:2px solid ${c};background:${state.marks[selected] && state.marks[selected][t] ? c : "transparent"};cursor:pointer;`;
+    b.addEventListener("click", () => {
+      const cur = state.marks[selected] || { n: "" };
+      cur[t] = !cur[t];
+      state.marks[selected] = cur;
+      save(); renderCal();
+    });
+    pick.appendChild(b);
+  });
+  inp.value = selected && state.marks[selected] ? (state.marks[selected].n || "") : "";
+  inp.placeholder = selected ? "Bu güne not" : "Güne dokun, not yaz";
+  inp.oninput = () => {
+    if (!selected) return;
+    state.marks[selected] = Object.assign({}, state.marks[selected] || {}, { n: inp.value });
+    save(); renderCal();
+  };
+}
+let selected = null;
+if (!state.marks) state.marks = {};
+Object.keys(state.marks).forEach(k => { const m = state.marks[k]; if (m && m.t) { m[m.t] = true; delete m.t; } });
+renderCal();
+
+/* Keşif / düşünce alanı */
+function renderKesif() {
+  const wrap = document.getElementById("kesif-wrap");
+  wrap.innerHTML = "";
+  state.kesif.forEach((k, i) => {
+    const row = document.createElement("div");
+    row.className = "item" + (k.done ? " on" : "");
+    const b = document.createElement("button");
+    b.className = "tik" + (k.done ? " on" : "");
+    b.addEventListener("click", () => { k.done = !k.done; save(); renderKesif(); });
+    const tx = document.createElement("input"); tx.type = "text"; tx.value = k.text;
+    tx.addEventListener("input", () => { k.text = tx.value; save(); });
+    row.append(b, tx);
+    wrap.appendChild(row);
+  });
+  const add = document.createElement("button");
+  add.className = "kesif-add"; add.textContent = "+ ekle";
+  add.addEventListener("click", () => { state.kesif.push({ text: "", done: false }); save(); renderKesif(); });
+  wrap.appendChild(add);
+}
+renderKesif();
+
+/* Öncelikler */
+Object.keys(state.prio).forEach(k => {
+  const el = document.getElementById("p-" + k);
+  el.value = state.prio[k] || "";
+  el.addEventListener("input", () => { state.prio[k] = el.value; save(); });
+});
+
+/* Alışkanlıklar */
+function renderHabits() {
+  const t = document.getElementById("habits");
+  t.innerHTML = "";
+  const head = document.createElement("tr");
+  head.innerHTML = "<th></th>" + SHORT.map(s => `<th>${s}</th>`).join("");
+  t.appendChild(head);
+  state.habits.forEach((h, r) => {
+    const tr = document.createElement("tr");
+    const lab = document.createElement("td"); lab.className = "label";
+    const inp = document.createElement("input"); inp.className = "habit-name";
+    inp.value = h;
+    if (state.grid[r].some(Boolean)) inp.classList.add("on");
+    inp.addEventListener("input", () => { state.habits[r] = inp.value; save(); });
+    lab.appendChild(inp); tr.appendChild(lab);
+    for (let c = 0; c < 7; c++) {
+      const td = document.createElement("td");
+      const b = document.createElement("button");
+      b.className = "cell" + (state.grid[r][c] ? " on" : "");
+      b.addEventListener("click", () => {
+        state.grid[r][c] = !state.grid[r][c];
+        save(); renderHabits();
+      });
+      td.appendChild(b); tr.appendChild(td);
+    }
+    t.appendChild(tr);
+  });
+}
+renderHabits();
+
+/* Haftanın günleri */
+function renderWeek() {
+  const wrap = document.getElementById("week");
+  wrap.innerHTML = "";
+  DAYS.forEach((name, i) => {
+    const date = addDays(monday, i);
+    const past = date < todayMid;
+    const d = state.days[i];
+    const el = document.createElement("div");
+    el.className = "day";
+    el.innerHTML = `
+      <div class="day-head"><span>${name}</span><span>${date.getDate()} ${MONTHS[date.getMonth()]}</span></div>
+      <textarea placeholder="Plan / fikir">${d.plan}</textarea>
+      <div class="tasks"></div>
+      <button class="add">+ yapılacak</button>`;
+    el.querySelector("textarea").addEventListener("input", e => { d.plan = e.target.value; save(); });
+    el.querySelector(".add").addEventListener("click", () => { d.tasks.push({ text: "", done: false }); save(); renderWeek(); });
+    const box = el.querySelector(".tasks");
+    d.tasks.forEach(t => {
+      const row = document.createElement("div");
+      row.className = "task" + (t.done ? " done" : "") + (!t.done && past ? " late" : "");
+      const cb = document.createElement("button"); cb.className = "tik" + (t.done ? " on" : "");
+      cb.addEventListener("click", () => { t.done = !t.done; save(); renderWeek(); });
+      const tx = document.createElement("input"); tx.type = "text"; tx.value = t.text;
+      tx.addEventListener("input", () => { t.text = tx.value; save(); });
+      row.append(cb, tx);
+      if (i < 6) {
+        const mv = document.createElement("button"); mv.className = "mv"; mv.textContent = "→";
+        mv.title = "Yarına devret";
+        mv.addEventListener("click", () => {
+          d.tasks = d.tasks.filter(x => x !== t);
+          t.done = false;
+          state.days[i + 1].tasks.push(t); save(); renderWeek();
+        });
+        row.appendChild(mv);
+      }
+      box.appendChild(row);
+    });
+    wrap.appendChild(el);
+  });
+}
+renderWeek();
+
+/* Yedekleme */
+document.getElementById("expBtn").addEventListener("click", () => {
+  const ta = document.getElementById("backup");
+  ta.value = JSON.stringify(state);
+  ta.select();
+  document.getElementById("status").textContent = "Metin hazır. Kopyalayıp bir yere sakla.";
+});
+document.getElementById("impBtn").addEventListener("click", () => {
+  const st = document.getElementById("status");
+  try {
+    const s = JSON.parse(document.getElementById("backup").value);
+    if (!s || !Array.isArray(s.days) || !Array.isArray(s.grid)) throw new Error("bad");
+    state = s;
+    if (!state.marks) state.marks = {};
+    if (!state.kesif) state.kesif = [];
+    Object.keys(state.prio || {}).forEach(k => { const el = document.getElementById("p-" + k); if (el) el.value = state.prio[k] || ""; });
+    save(); renderCal(); renderKesif(); renderHabits(); renderWeek();
+    st.textContent = "Yedek geri yüklendi.";
+  } catch (e) {
+    st.textContent = "Bu metin geçerli bir yedek değil.";
+  }
+});
+</script>
+</body>
+</html>
